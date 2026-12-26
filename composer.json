@@ -1,0 +1,39 @@
+{
+	"name": "ochorocho/php-cli-detector",
+	"description": "Finds the PHP CLI binary matching the PHP version of the current web request, on shared hosting too",
+	"type": "library",
+	"license": "GPL-2.0-or-later",
+	"keywords": ["php", "cli", "cgi", "sapi", "shared-hosting"],
+	"authors": [
+		{
+			"name": "Jochen Roth"
+		}
+	],
+	"require": {
+		"php": "^8.2",
+		"symfony/process": "^6.4 || ^7.0 || ^8.0"
+	},
+	"require-dev": {
+		"friendsofphp/php-cs-fixer": "^3.0",
+		"phpstan/phpstan": "^2.0",
+		"phpunit/phpunit": "^11.0"
+	},
+	"autoload": {
+		"psr-4": {
+			"Ochorocho\\PhpCliDetector\\": "src/"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"Ochorocho\\PhpCliDetector\\Tests\\": "tests/"
+		}
+	},
+	"scripts": {
+		"test": "phpunit",
+		"phpstan": "phpstan analyse src --level=9",
+		"cs-fixer": "php-cs-fixer fix"
+	},
+	"config": {
+		"sort-packages": true
+	}
+}
