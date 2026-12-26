@@ -16,6 +16,7 @@ final class DetectionResult
      * @param bool $mismatch True if no CLI binary with the same major.minor version was found
      * @param array<array{path: string, version: string}> $availableVersions Only filled on a mismatch
      * @param string|null $detectionMethod "candidates", "scan" or null if there is no match
+     * @param string|null $cgiBinary CGI binary with a matching version, only set on a mismatch. Must be run with CgiRuntime.
      */
     public function __construct(
         public readonly string $fpmVersion,
@@ -23,11 +24,12 @@ final class DetectionResult
         public readonly ?string $cliVersion,
         public readonly bool $mismatch,
         public readonly array $availableVersions = [],
-        public readonly ?string $detectionMethod = null
+        public readonly ?string $detectionMethod = null,
+        public readonly ?string $cgiBinary = null
     ) {}
 
     /**
-     * @return array{fpmVersion: string, cliBinary: ?string, cliVersion: ?string, mismatch: bool, availableVersions: array<array{path: string, version: string}>, detectionMethod: ?string}
+     * @return array{fpmVersion: string, cliBinary: ?string, cliVersion: ?string, mismatch: bool, availableVersions: array<array{path: string, version: string}>, detectionMethod: ?string, cgiBinary: ?string}
      */
     public function toArray(): array
     {
@@ -38,6 +40,7 @@ final class DetectionResult
             'mismatch' => $this->mismatch,
             'availableVersions' => $this->availableVersions,
             'detectionMethod' => $this->detectionMethod,
+            'cgiBinary' => $this->cgiBinary,
         ];
     }
 }

@@ -70,4 +70,31 @@ class CgiRuntimeTest extends TestCase
             unlink($wrapper);
         }
     }
+
+    #[Test]
+    public function cleanEnvironmentOnlyRemovesRequestVariables(): void
+    {
+        $environment = [
+            'PATH' => '/usr/bin',
+            'HOME' => '/home/user',
+            'COMPOSER_HOME' => '/tmp/composer',
+            'SCRIPT_FILENAME' => '/var/www/index.php',
+            'REQUEST_METHOD' => 'GET',
+            'REDIRECT_STATUS' => '200',
+            'HTTP_HOST' => 'example.com',
+        ];
+
+        self::assertSame([
+            'SCRIPT_FILENAME' => false,
+            'REQUEST_METHOD' => false,
+            'REDIRECT_STATUS' => false,
+            'HTTP_HOST' => false,
+        ], CgiRuntime::getCleanEnvironment($environment));
+    }
+
+    #[Test]
+    public function cleanEnvironmentKeepsEverythingOnCommandLine(): void
+    {
+        self::assertSame([], CgiRuntime::getCleanEnvironment());
+    }
 }

@@ -34,6 +34,14 @@ class BinaryValidationResult
     ) {}
 
     /**
+     * True for a working PHP binary that isn't a CLI binary but can be used with CgiRuntime
+     */
+    public function isCgi(): bool
+    {
+        return $this->errorCode === self::ERROR_WRAPPER_SCRIPT && $this->sapi !== 'phpdbg';
+    }
+
+    /**
      * Create a successful validation result
      */
     public static function success(string $version, ?string $resolvedPath = null, ?string $sapi = null): self
@@ -47,14 +55,14 @@ class BinaryValidationResult
     }
 
     /**
-     * Create a failure result for a wrapper script (non-CLI SAPI)
+     * Create a failure result for a non-CLI SAPI, e.g. php-cgi or a wrapper script
      */
     public static function wrapperScript(string $path, string $version, string $sapi, ?string $resolvedPath = null): self
     {
         return new self(
             valid: false,
             version: $version,
-            error: sprintf('Binary is a wrapper script using SAPI "%s" instead of CLI', $sapi),
+            error: sprintf('Binary uses SAPI "%s" instead of CLI', $sapi),
             errorCode: self::ERROR_WRAPPER_SCRIPT,
             resolvedPath: $resolvedPath,
             debugInfo: sprintf('Detected SAPI: %s at path: %s', $sapi, $path),

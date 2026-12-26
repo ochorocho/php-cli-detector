@@ -14,7 +14,7 @@ class DetectionResultTest extends TestCase
     public function toArrayContainsAllValues(): void
     {
         $versions = [['path' => '/usr/bin/php8.2', 'version' => '8.2.1']];
-        $result = new DetectionResult('8.3.0', '/usr/bin/php8.2', '8.2.1', true, $versions, null);
+        $result = new DetectionResult('8.3.0', '/usr/bin/php8.2', '8.2.1', true, $versions, null, '/usr/bin/php-cgi');
 
         self::assertSame([
             'fpmVersion' => '8.3.0',
@@ -23,6 +23,7 @@ class DetectionResultTest extends TestCase
             'mismatch' => true,
             'availableVersions' => $versions,
             'detectionMethod' => null,
+            'cgiBinary' => '/usr/bin/php-cgi',
         ], $result->toArray());
     }
 

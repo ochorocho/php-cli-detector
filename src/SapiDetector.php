@@ -18,26 +18,18 @@ class SapiDetector
      */
     public function detect(string $phpBinary): ?string
     {
-        try {
-            $process = new Process(
-                [$phpBinary, '-r', 'echo php_sapi_name();'],
-                null,
-                null,
-                null,
-                self::PROCESS_TIMEOUT_SECONDS
-            );
-            $process->run();
-        } catch (\Throwable) {
-            return null;
+        $sapi = trim($this->run([$phpBinary, '-r', 'echo php_sapi_name();']) ?? '');
+        if (preg_match('/^[a-z][a-z0-9_-]*$/i', $sapi) === 1) {
+            return $sapi;
         }
 
-        if (!$process->isSuccessful()) {
-            return null;
+        // php-cgi doesn't support -r, but names its SAPI: "PHP 8.3.0 (cgi-fcgi) (built: ..."
+        $version = $this->run([$phpBinary, '--version']) ?? '';
+        if (preg_match('/^PHP \S+ \(([a-z][a-z0-9_-]*)\)/mi', $version, $matches) === 1) {
+            return $matches[1];
         }
 
-        $sapi = trim(CgiRuntime::stripHeaders($process->getOutput()));
-
-        return preg_match('/^[a-z][a-z0-9_-]*$/i', $sapi) === 1 ? $sapi : null;
+        return null;
     }
 
     /**
@@ -46,5 +38,26 @@ class SapiDetector
     public function isCgi(string $phpBinary): bool
     {
         return !in_array($this->detect($phpBinary), [null, 'cli', 'phpdbg'], true);
+    }
+
+    /**
+     * @param list<string> $command
+     */
+    private function run(array $command): ?string
+    {
+        try {
+            $process = new Process(
+                $command,
+                null,
+                CgiRuntime::getCleanEnvironment(),
+                null,
+                self::PROCESS_TIMEOUT_SECONDS
+            );
+            $process->run();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $process->isSuccessful() ? CgiRuntime::stripHeaders($process->getOutput()) : null;
     }
 }

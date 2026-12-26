@@ -9,6 +9,7 @@ use Ochorocho\PhpCliDetector\PhpCliDetector;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
 
 /**
  * Test case for PhpCliDetector service
@@ -296,7 +297,7 @@ SHELL
             self::assertSame(BinaryValidationResult::ERROR_WRAPPER_SCRIPT, $result->errorCode);
             self::assertSame('cgi-fcgi', $result->sapi);
             self::assertSame('8.3.0', $result->version);
-            self::assertStringContainsString('wrapper script', $result->error ?? '');
+            self::assertStringContainsString('instead of CLI', $result->error ?? '');
         } finally {
             unlink($tempFile);
         }
@@ -638,6 +639,53 @@ SHELL
         self::assertTrue($result->mismatch);
         self::assertNull($result->detectionMethod);
         self::assertNotEmpty($result->availableVersions);
+    }
+
+    #[Test]
+    public function detectReportsMatchingCgiBinaryIfThereIsNoCliBinary(): void
+    {
+        $detector = new class () extends PhpCliDetector {
+            public function getCandidates(): array
+            {
+                return ['/cgi-old', '/cgi', '/cgi-other'];
+            }
+
+            public function findMatchingBinary(string $targetVersion): ?string
+            {
+                return null;
+            }
+
+            public function getAvailableVersions(array $additionalCandidates = []): array
+            {
+                return [];
+            }
+
+            public function validateBinaryWithDetails(string $path): BinaryValidationResult
+            {
+                return BinaryValidationResult::wrapperScript($path, $path === '/cgi-old' ? '5.6.0' : PHP_VERSION, 'cgi-fcgi');
+            }
+        };
+
+        $result = $detector->detect();
+
+        self::assertTrue($result->mismatch);
+        self::assertNull($result->cliBinary);
+        self::assertSame('/cgi', $result->cgiBinary);
+    }
+
+    #[Test]
+    public function validateBinaryWithDetailsRejectsRealPhpCgi(): void
+    {
+        $phpCgi = (new ExecutableFinder())->find('php-cgi', null, [PHP_BINDIR]);
+        if ($phpCgi === null) {
+            self::markTestSkipped('php-cgi is not installed');
+        }
+
+        $result = $this->detector->validateBinaryWithDetails($phpCgi);
+
+        self::assertFalse($result->valid);
+        self::assertTrue($result->isCgi());
+        self::assertSame('cgi-fcgi', $result->sapi);
     }
 
     #[Test]

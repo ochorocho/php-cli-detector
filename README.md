@@ -21,7 +21,7 @@ The package is not on Packagist yet, so add the repository to the
 		}
 	],
 	"require": {
-		"ochorocho/php-cli-detector": "dev-main"
+		"ochorocho/php-cli-detector": "^0.1"
 	}
 }
 ```
@@ -36,7 +36,7 @@ use Ochorocho\PhpCliDetector\PhpCliDetector;
 $result = (new PhpCliDetector())->detect();
 
 if ($result->cliBinary === null) {
-    // No PHP CLI binary found
+    // No PHP CLI binary found, see $result->cgiBinary
 } elseif ($result->mismatch) {
     // Only a binary with a different version was found,
     // see $result->availableVersions for alternatives
@@ -56,6 +56,7 @@ only contains scalars and arrays.
 ```php
 $result = (new PhpCliDetector())->validateBinaryWithDetails('/usr/bin/php8.3');
 $result->valid;
+$result->isCgi(); // Not a CLI binary, but usable with CgiRuntime
 $result->errorCode; // One of the BinaryValidationResult::ERROR_* constants
 ```
 
@@ -73,7 +74,10 @@ use Ochorocho\PhpCliDetector\SapiDetector;
 if ((new SapiDetector())->isCgi($phpBinary)) {
     $wrapper = CgiRuntime::createWrapperScript($script, [$script, '--version']);
     try {
-        $process = new Process(CgiRuntime::buildCommand($phpBinary, $wrapper));
+        $process = new Process(
+            CgiRuntime::buildCommand($phpBinary, $wrapper),
+            env: CgiRuntime::getCleanEnvironment()
+        );
         $process->run();
         $output = CgiRuntime::stripHeaders($process->getOutput());
     } finally {
@@ -81,6 +85,13 @@ if ((new SapiDetector())->isCgi($phpBinary)) {
     }
 }
 ```
+
+If there is no matching CLI binary, `DetectionResult::$cgiBinary` contains a
+matching CGI binary, if one was found.
+
+Always pass `CgiRuntime::getCleanEnvironment()`. Without it, `php-cgi` can
+inherit the variables of the web request and run the web script again instead of
+yours.
 
 ## Development
 

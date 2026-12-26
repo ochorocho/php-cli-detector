@@ -97,9 +97,13 @@ class PhpCliDetector
         // Tier 1: Iterate candidates, find version-matching binary
         $firstValidBinary = null;
         $firstValidVersion = null;
+        $cgiBinary = null;
 
         foreach ($candidates as $candidate) {
             $result = $this->validateBinaryWithDetails($candidate);
+            if ($result->isCgi() && $this->versionsMatch($fpmVersion, $result->version ?? '')) {
+                $cgiBinary ??= $candidate;
+            }
             if (!$result->valid || $result->version === null) {
                 continue;
             }
@@ -154,7 +158,8 @@ class PhpCliDetector
             cliVersion: $firstValidVersion,
             mismatch: $versionMismatch,
             availableVersions: $versionMismatch ? $this->getAvailableVersions($candidates) : [],
-            detectionMethod: null
+            detectionMethod: null,
+            cgiBinary: $versionMismatch ? $cgiBinary : null
         );
     }
 
@@ -264,7 +269,7 @@ class PhpCliDetector
             $process = new Process(
                 [$binaryPath, $composerPath, 'show', '--self', '--no-ansi'],
                 null,
-                null,
+                CgiRuntime::getCleanEnvironment(),
                 null,
                 self::PROCESS_TIMEOUT_SECONDS
             );
@@ -513,7 +518,7 @@ class PhpCliDetector
             $process = new Process(
                 array_merge([$path], $args),
                 null,
-                null,
+                CgiRuntime::getCleanEnvironment(),
                 null,
                 self::PROCESS_TIMEOUT_SECONDS
             );
@@ -558,7 +563,7 @@ class PhpCliDetector
             $process = new Process(
                 [$path, '--version'],
                 null,
-                null,
+                CgiRuntime::getCleanEnvironment(),
                 null,
                 self::PROCESS_TIMEOUT_SECONDS
             );
@@ -599,7 +604,7 @@ class PhpCliDetector
             $process = new Process(
                 [$path, '-i'],
                 null,
-                null,
+                CgiRuntime::getCleanEnvironment(),
                 null,
                 self::PROCESS_TIMEOUT_SECONDS
             );
